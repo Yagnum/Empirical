@@ -34,7 +34,7 @@ import db  # noqa: E402
 from sqlalchemy import text  # noqa: E402
 
 ET = "America/New_York"
-HOLIDAYS = {date(2026, 9, 7)}  # Labor Day: closed all day, behaves like weekend
+HOLIDAYS = {date(2026, 9, 7), date(2026, 11, 26)}  # Labor Day, Thanksgiving: closed all day, behave like weekend
 WINDOWS = ["regular", "premarket", "afterhours", "overnight", "weekend"]
 MAX_SPREAD_PCT = 20.0  # above this a $1,000 quote is a broken route, not a spread
 MAX_MID_DEV_PCT = 20.0  # mid this far from the last swap = mis-sized / bad quote

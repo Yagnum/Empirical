@@ -1,0 +1,313 @@
+
+==============================================================================
+1. DATA QUALITY
+==============================================================================
+rows since first spread run (2026-09-01 18:11 UTC to 2026-11-27 12:21 UTC): 15400
+distinct sampling runs: 736; median gap between runs 146.4 min, mean 170.0 min, max 821 min
+runs per ET date (cron is best-effort; first 4 days dense, then ~4-8/day):
+count    88.0
+mean      8.4
+std      15.6
+min       1.0
+25%       4.0
+50%       5.0
+75%       6.2
+max      94.0
+
+null bid/ask (quote leg failed, mostly Jupiter 429 rate limits): 1204 (7.8%)
+rows with a spread: 14196
+negative spread (ask < bid): 19 (0.13%); median of those -0.010%, min -0.093%
+  cause: the ask and bid legs are two separate quotes ~1-2 s apart, so the pool can move between them;
+  a negative value is timing noise, not a free arbitrage.
+  negative spreads by symbol: {'NVDAx': 10, 'SPCXx': 3, 'CRCLx': 2, 'SPYx': 2, 'QQQx': 1, 'TSLAx': 1}
+zero spread: 0
+absurd (spread > 20.0% or |mid/last-1| > 20.0%): 626
+                            sampled_at symbol   usd_price     bid_usd     ask_usd  spread_pct  mid_dev_pct
+2199  2026-09-02 21:04:26.904259+00:00  VIDAx    4.922710    4.800219    6.148742   24.632904    11.208667
+2219  2026-09-02 21:19:56.038340+00:00  VIDAx    5.950402    3.985398    4.719021   16.856349   -26.858559
+7930  2026-09-18 10:00:20.584544+00:00  METAx  683.056138  513.794311  688.572044   29.072293   -11.986271
+8601  2026-09-23 10:39:29.376527+00:00  AMZNx  256.433266   35.812800  256.550160  151.002275   -42.994338
+8610  2026-09-23 10:39:29.376527+00:00   MCDx  250.039182  120.335253  256.345684   72.215192   -24.675618
+10579 2026-10-12 19:24:13.051405+00:00  XIAOx    3.130497    1.636850    3.174030   63.904321   -23.161073
+10599 2026-10-13 01:31:52.985246+00:00  XIAOx    3.130497    1.636850    3.174030   63.904321   -23.161073
+10619 2026-10-13 08:22:36.034604+00:00  XIAOx    3.144786    1.639074    3.189020   64.205309   -23.236546
+10639 2026-10-13 16:12:05.640256+00:00  XIAOx    3.144786    1.639074    3.189020   64.205309   -23.236546
+10659 2026-10-13 21:17:14.850599+00:00  XIAOx    3.095376    1.631343    3.188467   64.613515   -22.145000
+
+last-swap usd_price OUTSIDE [bid, ask] (rows with ask >= bid): 8858 of 14177 (62.5%)
+  above the ask 5.9%, below the bid 56.6%; median |mid/last - 1| = 0.315%, p95 = 9.849%
+  median (last/bid - 1) % by symbol, most negative first: {'STRCx': -7.468, 'MCDx': -2.032, 'KOx': -2.0, 'SPYx': -0.581, 'DFDVx': -0.575, 'CHADx': -0.517}
+  share of rows with last < bid, by window: {'afterhours': 0.575, 'overnight': 0.561, 'premarket': 0.555, 'regular': 0.544, 'weekend': 0.596}
+
+EXCLUSION RULES: drop null quotes, ask < bid, and absurd rows -> 13551 rows kept (88.0% of all rows). Sensitivity run keeps the negatives.
+
+window label vs Alpaca market_open flag:
+market_open  False  True 
+window                   
+afterhours    2345      0
+overnight     3149      0
+premarket     1984      0
+regular          0   3158
+weekend       2915      0
+
+observations per symbol and window:
+window   regular  premarket  afterhours  overnight  weekend
+symbol                                                     
+AAPLx        171        108         126        170      157
+AMZNx        169        106         125        170      150
+ANTx           3          3           3          5        8
+AVGOx         72         55          55         77       42
+BRK.Bx        30          7           8         11       30
+CHADx          0          1           1          1        0
+COINx        169        105         125        163      148
+CRCLx         99         66          81        110      118
+DFDVx          3          3           4          5        5
+GLDx         131         81          90        125      111
+GMEx         130         62          90        112      136
+GOOGLon        3          4           1          9        5
+GOOGLx       167        106         125        166      156
+HOODx        160        103         119        158      129
+INTCx         25         29          34         52       28
+KOx           22          9          14         21       40
+MCDx         168        103         119        162      153
+METAx        152         95         117        154      139
+MSFTx        147         91         117        148      144
+MSTRx        167        103         120        164      149
+NVDAx        158        103         116        164      152
+PLTRx        141         98         107        158      138
+QQQx         166        100         124        162      145
+SPCXx        160         98         119        160      150
+SPYon         12         11           9         20       24
+SPYx         155         99         117        155      141
+STRCx        155         94         117        140      130
+TSLAx        159         93         110        150      148
+VIDAx         64         48          52         56       37
+XIAOx          0          0           0          1        2
+
+==============================================================================
+2. SPREAD_PCT DISTRIBUTION
+==============================================================================
+pooled spread_pct (%), all windows: {'p5': 0.0288, 'p25': 0.1, 'p50': 0.2894, 'p75': 0.5205, 'p95': 2.2818, 'p99': 3.1186} mean 0.5305
+           n  median_spread  p90_spread  median_liq_usd
+symbol                                                 
+SPYx     667         0.0270      0.0357    3.044239e+06
+QQQx     697         0.0600      0.2192    1.746687e+06
+ANTx      22         0.0622      0.0769    6.057573e+04
+SPCXx    687         0.0693      0.1592    8.859770e+05
+NVDAx    693         0.0723      0.1230    1.874478e+06
+CRCLx    474         0.0970      0.2191    2.127819e+06
+TSLAx    660         0.1000      0.2136    1.294909e+06
+MSTRx    703         0.1000      0.4008    9.741776e+05
+GLDx     538         0.1518      0.2917    1.786592e+05
+STRCx    636         0.2747      0.3246    1.590368e+05
+MSFTx    647         0.2994      0.7892    5.208274e+05
+AAPLx    732         0.3768      0.5001    5.448168e+05
+GOOGLx   720         0.4341      0.5013    3.488015e+05
+MCDx     705         0.4348      0.4765    3.120512e+05
+GMEx     530         0.4836      1.5945    4.185567e+05
+AMZNx    720         0.5090      0.6010    1.908652e+05
+METAx    657         0.5198      0.6718    2.338372e+05
+HOODx    669         0.5641      0.8298    4.791677e+05
+COINx    710         0.5642      0.7003    5.070301e+05
+BRK.Bx    86         0.5862      0.9306    7.781920e+04
+KOx      106         0.6349      1.5946    1.209645e+05
+CHADx      3         0.6642      1.8884    1.247042e+04
+PLTRx    642         1.0874      3.0078    1.693161e+05
+GOOGLon   22         1.7818     15.3609    2.890200e+01
+INTCx    168         1.8891      2.6086    6.341670e+04
+DFDVx     20         2.0845      2.5206    1.005391e+05
+VIDAx    257         2.2052      2.5922    6.810242e+04
+AVGOx    301         2.2802      2.4758    6.064994e+04
+XIAOx      3         3.5442      4.0928    5.765988e+03
+SPYon     76        11.3648     17.8736    3.644576e+02
+
+==============================================================================
+3. SPREAD BY SESSION WINDOW
+==============================================================================
+pooled (raw rows):
+            size  median    mean
+window                          
+regular     3158  0.3143  0.5394
+premarket   1984  0.3218  0.5933
+afterhours  2345  0.3002  0.5448
+overnight   3149  0.2997  0.5602
+weekend     2915  0.2142  0.4348
+
+median across symbols of per-symbol window medians (%):
+window
+regular       0.5656
+premarket     0.4865
+afterhours    0.5688
+overnight     0.5025
+weekend       0.3513
+
+aggregated to 4993 symbol-day-window units (from 13551 rows); median rows per unit 1
+
+per-symbol weekend vs regular, Mann-Whitney on daily medians (Holm-adjusted):
+        n_wkd  n_reg  med_regular  med_weekend   ratio    p_mw  p_holm             verdict
+symbol                                                                                    
+INTCx      10     14       0.8145       0.3438  0.4222  0.2300     1.0  no sig. difference
+TSLAx      36     58       0.1329       0.1000  0.7522  0.2418     1.0  no sig. difference
+GMEx       35     56       0.4608       0.3520  0.7638  0.0547     1.0  no sig. difference
+PLTRx      30     51       0.5737       0.4667  0.8136  0.2976     1.0  no sig. difference
+AAPLx      35     58       0.2779       0.2297  0.8265  0.3274     1.0  no sig. difference
+METAx      34     54       0.2406       0.2080  0.8644  0.3307     1.0  no sig. difference
+AMZNx      34     58       0.2749       0.2417  0.8794  0.8619     1.0  no sig. difference
+GLDx       32     46       0.0944       0.0845  0.8949  0.5321     1.0  no sig. difference
+AVGOx      10     14       0.6708       0.6062  0.9037  0.8376     1.0  no sig. difference
+HOODx      30     50       0.4525       0.4232  0.9351  0.6728     1.0  no sig. difference
+COINx      35     56       0.4913       0.4627  0.9418  0.5819     1.0  no sig. difference
+SPYx       35     56       0.0278       0.0267  0.9583  0.6216     1.0  no sig. difference
+GOOGLx     35     58       0.1776       0.1778  1.0011  0.5028     1.0  no sig. difference
+STRCx      32     49       0.2093       0.2099  1.0029  0.5786     1.0  no sig. difference
+SPCXx      35     55       0.0883       0.0887  1.0045  0.8816     1.0  no sig. difference
+MCDx       36     56       0.3440       0.3512  1.0210  0.8697     1.0  no sig. difference
+QQQx       35     57       0.1837       0.1886  1.0267  0.9936     1.0  no sig. difference
+BRK.Bx      8     12       0.5701       0.5861  1.0280  0.6784     1.0  no sig. difference
+MSFTx      35     56       0.1998       0.2083  1.0429  0.4123     1.0  no sig. difference
+KOx        15     15       0.5834       0.6262  1.0734  0.4807     1.0  no sig. difference
+MSTRx      36     58       0.1811       0.2001  1.1048  0.3329     1.0  no sig. difference
+VIDAx       7      8       1.7093       1.8947  1.1085  0.8665     1.0  no sig. difference
+NVDAx      36     57       0.0417       0.0489  1.1703  0.9528     1.0  no sig. difference
+CRCLx      34     44       0.1392       0.1992  1.4305  0.0804     1.0  no sig. difference
+SPYon       8     12       9.5135      13.8131  1.4519  0.2703     1.0  no sig. difference
+
+BALANCED PANEL (25 symbols), median across symbols of per-symbol median daily spread (%):
+window
+regular       0.2749
+premarket     0.2684
+afterhours    0.2637
+overnight     0.2835
+weekend       0.2297
+raw-row version above is NOT comparable: it mixes symbol composition and the dense first four days.
+
+weekly median (across core symbols) of per-symbol median daily spread (%):
+week
+2026-08-31/2026-09-06    0.5376
+2026-09-07/2026-09-13    0.4458
+2026-09-14/2026-09-20    0.3282
+2026-09-21/2026-09-27    0.3200
+2026-09-28/2026-10-04    0.3193
+2026-10-05/2026-10-11    0.2382
+2026-10-12/2026-10-18    0.2169
+2026-10-19/2026-10-25    0.2106
+2026-10-26/2026-11-01    0.1983
+2026-11-02/2026-11-08    0.1765
+2026-11-09/2026-11-15    0.1789
+2026-11-16/2026-11-22    0.1763
+2026-11-23/2026-11-29    0.2102
+Freq: W-SUN
+core symbols, 1-4 Sep median spread 0.4844% vs later regular-hours 0.2550%
+
+POOLED across 25 symbols: median weekend/regular ratio 1.001 (geo-mean 0.954); 10 wider, 12 narrower, 3 tied (within 0.5%)
+  Wilcoxon signed-rank on log ratios: W=130.0, p=0.3957; sign test p=0.8318
+
+REGRESSION log(spread) ~ window + symbol FE, daily units, cluster-robust by ET date (88 clusters), regular = baseline:
+                     coef      se       t       p  pct_vs_regular
+window_afterhours -0.0026  0.0183 -0.1398  0.8892         -0.2552
+window_overnight   0.0026  0.0190  0.1382  0.8904          0.2627
+window_premarket  -0.0486  0.0240 -2.0278  0.0456         -4.7426
+window_weekend    -0.0212  0.0392 -0.5407  0.5901         -2.0979
+
+sensitivity A - raw rows, clustered by date (88 clusters):
+                     coef      se       p  pct_vs_regular
+window_afterhours -0.0097  0.0272  0.7223         -0.9663
+window_overnight  -0.0310  0.0189  0.1059         -3.0478
+window_premarket   0.0030  0.0250  0.9047          0.3001
+window_weekend    -0.2165  0.0721  0.0035        -19.4634
+sensitivity B - negative-spread rows kept before the daily median:
+                     coef      se       p  pct_vs_regular
+window_afterhours -0.0023  0.0183  0.8998         -0.2314
+window_overnight   0.0029  0.0191  0.8779          0.2940
+window_premarket  -0.0483  0.0239  0.0465         -4.7144
+window_weekend    -0.0229  0.0390  0.5592         -2.2625
+sensitivity C - from 2026-09-05 only (uniform cron cadence):
+                     coef      se       p  pct_vs_regular
+window_afterhours -0.0013  0.0192  0.9478         -0.1264
+window_overnight   0.0093  0.0194  0.6308          0.9394
+window_premarket  -0.0498  0.0229  0.0326         -4.8602
+window_weekend     0.0005  0.0374  0.9904          0.0451
+
+==============================================================================
+4. HOUR-OF-WEEK FIGURE
+==============================================================================
+hour-of-week bins with data: 158/168; rows per bin median 75, min 0
+saved C:\Users\Yagnesh\Documents\Yagnum\notebooks\figures\rq2_spread_hour_of_week.png
+saved C:\Users\Yagnesh\Documents\Yagnum\notebooks\figures\rq2_spread_ratio_by_symbol.png
+
+==============================================================================
+6. TOKEN-VS-SHARE BASIS AND LIQUIDITY
+==============================================================================
+regular hours, share print <= 5 min old: n=2902; median basis 0.214%, median |basis| 0.246%, p95 |basis| 2.439%
+weekend, token mid vs the share's last (Friday) print: n=2763; median |drift| 0.551%, p95 8.642%; median print age 28.2 h
+        reg_med_abs_basis  wkd_med_abs_drift  wkd_med_spread  half_spread_share_of_drift
+symbol                                                                                  
+AMZNx               0.107              0.176           0.242                       0.685
+GLDx                0.042              0.193           0.085                       0.219
+AAPLx               0.326              0.244           0.230                       0.470
+TSLAx               0.051              0.263           0.100                       0.190
+GOOGLx              0.227              0.329           0.178                       0.270
+QQQx                0.298              0.374           0.189                       0.252
+METAx               0.306              0.382           0.208                       0.272
+BRK.Bx              0.146              0.389           0.586                       0.754
+PLTRx               0.257              0.394           0.467                       0.593
+NVDAx               0.136              0.492           0.049                       0.050
+MSFTx               0.597              0.516           0.208                       0.202
+COINx               0.141              0.602           0.463                       0.384
+HOODx               0.125              0.613           0.423                       0.345
+SPYx                0.592              0.654           0.027                       0.020
+GMEx                0.519              0.726           0.352                       0.242
+CRCLx               0.106              0.813           0.199                       0.123
+INTCx               0.146              0.820           0.344                       0.210
+MSTRx               0.099              1.023           0.200                       0.098
+AVGOx               0.780              1.028           0.606                       0.295
+MCDx                2.094              2.257           0.351                       0.078
+KOx                 2.276              2.266           0.626                       0.138
+SPYon               3.316              4.845          13.813                       1.426
+STRCx               8.223              9.003           0.210                       0.012
+VIDAx               1.502             10.081           1.895                       0.094
+
+cross-section (per-symbol medians): Spearman rho(liquidity, spread) = -0.773, p=5.65e-07, n=30
+within-symbol over time (daily units): median rho -0.346 across 25 symbols, 20 negative
+within-symbol weekend/regular liquidity_usd ratio: median 0.984, 7/25 symbols higher on the weekend
+
+==============================================================================
+7. WHAT THE SPREAD COSTS A TRADER
+==============================================================================
+Crossing cost vs mid = half the spread (one way); a round trip pays the full spread.
+  regular     median spread 0.275%  ->  one-way on $1,000 $1.37, on $10,000 $13.74 (lower bound); round trip $1,000 $2.75
+  premarket   median spread 0.268%  ->  one-way on $1,000 $1.34, on $10,000 $13.42 (lower bound); round trip $1,000 $2.68
+  afterhours  median spread 0.264%  ->  one-way on $1,000 $1.32, on $10,000 $13.18 (lower bound); round trip $1,000 $2.64
+  overnight   median spread 0.284%  ->  one-way on $1,000 $1.42, on $10,000 $14.18 (lower bound); round trip $1,000 $2.84
+  weekend     median spread 0.230%  ->  one-way on $1,000 $1.15, on $10,000 $11.48 (lower bound); round trip $1,000 $2.30
+weekend p90 spread (median across symbols): 0.614%
+Per-symbol weekend one-way cost as a share of a 3% / 10% reserve:
+        wkd_spread  reg_spread  wkd_half_spread_$1k  extra_vs_regular_$1k  half_spread_pct_of_3pct_reserve  half_spread_pct_of_10pct_reserve
+symbol                                                                                                                                      
+SPYx         0.027       0.028                0.133                -0.006                            0.445                             0.133
+NVDAx        0.049       0.042                0.244                 0.036                            0.814                             0.244
+GLDx         0.085       0.094                0.423                -0.050                            1.408                             0.423
+SPCXx        0.089       0.088                0.443                 0.002                            1.478                             0.443
+TSLAx        0.100       0.133                0.500                -0.165                            1.666                             0.500
+GOOGLx       0.178       0.178                0.889                 0.001                            2.964                             0.889
+QQQx         0.189       0.184                0.943                 0.025                            3.144                             0.943
+CRCLx        0.199       0.139                0.996                 0.300                            3.320                             0.996
+MSTRx        0.200       0.181                1.000                 0.095                            3.334                             1.000
+METAx        0.208       0.241                1.040                -0.163                            3.467                             1.040
+MSFTx        0.208       0.200                1.042                 0.043                            3.472                             1.042
+STRCx        0.210       0.209                1.050                 0.003                            3.499                             1.050
+AAPLx        0.230       0.278                1.148                -0.241                            3.828                             1.148
+AMZNx        0.242       0.275                1.209                -0.166                            4.029                             1.209
+INTCx        0.344       0.814                1.719                -2.353                            5.731                             1.719
+MCDx         0.351       0.344                1.756                 0.036                            5.853                             1.756
+GMEx         0.352       0.461                1.760                -0.544                            5.866                             1.760
+HOODx        0.423       0.453                2.116                -0.147                            7.053                             2.116
+COINx        0.463       0.491                2.314                -0.143                            7.712                             2.314
+PLTRx        0.467       0.574                2.334                -0.535                            7.779                             2.334
+BRK.Bx       0.586       0.570                2.930                 0.080                            9.768                             2.930
+AVGOx        0.606       0.671                3.031                -0.323                           10.104                             3.031
+KOx          0.626       0.583                3.131                 0.214                           10.437                             3.131
+VIDAx        1.895       1.709                9.474                 0.927                           31.579                             9.474
+SPYon       13.813       9.514               69.066                21.498                          230.219                            69.066
+
+NOTE: quotes are for $1,000 only; a $10,000 trade incurs at least 10x the dollar cost and likely more (price impact grows with size). Not measured here.
